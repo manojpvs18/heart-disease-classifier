@@ -1,0 +1,168 @@
+name: CI/CD - Heart Disease Classifier
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch: {}   # allow manual trigger from the Actions tab
+
+env:
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  # ---------------------------------------------------------------------
+  # 1. LINTING — style & static-analysis checks (fails fast, cheap)
+  # ---------------------------------------------------------------------
+  lint:
+    name: Lint (ruff + black)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ env.PYTHON_VERSION }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: "pip"
+
+      - name: Install lint tools
+        run: pip install -r requirements-dev.txt
+
+      - name: Run ruff (style + import order + common bugs)
+        run: ruff check src/ tests/ --output-format=github
+
+      - name: Run black (formatting check, no changes applied)
+        run: black --check --diff src/ tests/
+
+  # ---------------------------------------------------------------------
+  # 2. UNIT TESTS — pytest with coverage, JUnit XML report as an artifact
+  # ---------------------------------------------------------------------
+  test:
+    name: Unit Tests (pytest)
+    runs-on: ubuntu-latest
+    needs: lint
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ env.PYTHON_VERSION }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install -r requirements-dev.txt
+          pip install -e .
+
+      - name: Run pytest with coverage
+        run: |
+          pytest tests/ -v \
+            --junitxml=reports/junit.xml \
+            --cov=heart_disease --cov-report=xml:reports/coverage.xml \
+            --cov-report=html:reports/htmlcov \
+            --cov-report=term
+
+      - name: Upload test & coverage reports
+        if: always()          # upload even if tests fail, for debugging
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: |
+            reports/junit.xml
+            reports/coverage.xml
+            reports/htmlcov/
+          retention-days: 30
+
+      - name: Publish test summary
+        if: always()
+        uses: EnricoMi/publish-unit-test-result-action@v2
+        with:
+          files: reports/junit.xml
+
+  # ---------------------------------------------------------------------
+  # 3. MODEL TRAINING — retrain on every push to main, artifact the model
+  # ---------------------------------------------------------------------
+  train:
+    name: Train & Package Model
+    runs-on: ubuntu-latest
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ env.PYTHON_VERSION }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install -e .
+
+      - name: Run data acquisition & preprocessing
+        run: |
+          python scripts/01_data_acquisition.py
+          python scripts/02_preprocessing.py
+
+      - name: Run feature engineering
+        run: python scripts/04_feature_engineering.py
+
+      - name: Create logs directory
+        run: mkdir -p logs
+
+      - name: Train, tune & evaluate models
+        run: python scripts/05_model_training.py | tee logs/training_log.txt
+
+      - name: Track experiment with MLflow
+        run: python scripts/06_mlflow_tracking.py | tee -a logs/training_log.txt
+
+      - name: Sync freshly trained artifacts into model_package/
+        run: |
+          cp models/best_model.joblib models/preprocessor.joblib model_package/model/
+          cp data/processed/X_test.csv data/processed/y_test.csv model_package/
+
+      - name: Verify model reproducibility
+        run: python model_package/model/test_reproducibility.py
+
+      - name: Upload trained model artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: trained-model-${{ github.sha }}
+          path: |
+            models/best_model.joblib
+            models/preprocessor.joblib
+            models/tuning_log.json
+            figures/*.png
+            mlruns_local/
+            logs/training_log.txt
+          retention-days: 90
+
+      - name: Upload MLflow run summary
+        uses: actions/upload-artifact@v4
+        with:
+          name: mlflow-summary-${{ github.sha }}
+          path: mlflow_runs_summary.csv
+          retention-days: 90
+
+  # ---------------------------------------------------------------------
+  # 4. STATUS SUMMARY — human-readable rollup in the Actions run summary
+  # ---------------------------------------------------------------------
+  summary:
+    name: Pipeline Summary
+    runs-on: ubuntu-latest
+    needs: [lint, test, train]
+    if: always()
+    steps:
+      - name: Write summary
+        run: |
+          echo "## CI/CD Pipeline Summary" >> $GITHUB_STEP_SUMMARY
+          echo "| Job | Result |" >> $GITHUB_STEP_SUMMARY
+          echo "|---|---|" >> $GITHUB_STEP_SUMMARY
+          echo "| Lint | ${{ needs.lint.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Test | ${{ needs.test.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Train | ${{ needs.train.result }} |" >> $GITHUB_STEP_SUMMARY

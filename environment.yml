@@ -1,0 +1,28 @@
+# environment.yml
+# ==========================================================================
+# Conda environment specification (alternative to requirements.txt).
+# Create with:
+#     conda env create -f environment.yml
+#     conda activate heart-disease-clf
+# ==========================================================================
+name: heart-disease-clf
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.12
+  - pandas=3.0.2
+  - numpy=2.4.4
+  - scikit-learn=1.8.0
+  - joblib=1.5.3
+  - matplotlib=3.10.8
+  - seaborn=0.13.2
+  - pip
+  - pip:
+      - mlflow>=2.14
+      - fastapi>=0.115
+      - uvicorn[standard]>=0.30
+      - pydantic>=2.9
+      - skl2onnx>=1.17
+      - onnx>=1.16
+      - onnxruntime==1.24.4

@@ -1,0 +1,34 @@
+# requirements.txt
+# ==========================================================================
+# Exact package versions used to train, evaluate, and package the model in
+# this project. Install with:
+#     pip install -r requirements.txt
+#
+# For full byte-for-byte reproducibility, use these EXACT pins. If your
+# platform can't satisfy them (e.g. an older OS/Python), see the
+# `requirements_flexible.txt` alternative for a wider, more portable range.
+# ==========================================================================
+
+# Core data & ML
+pandas==2.3.3
+numpy==2.4.4
+scikit-learn==1.8.0
+joblib==1.5.3
+
+# Visualization (EDA + evaluation plots)
+matplotlib==3.10.8
+seaborn==0.13.2
+
+# Experiment tracking
+mlflow>=3.0
+
+# API deployment & monitoring (Tasks 6, 8)
+fastapi>=0.115
+uvicorn[standard]>=0.30
+pydantic>=2.9
+prometheus-client>=0.20
+
+# Optional: ONNX export (Task 4 alternative packaging format)
+skl2onnx>=1.17
+onnx>=1.16
+onnxruntime==1.24.4

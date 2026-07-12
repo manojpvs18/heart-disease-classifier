@@ -1,0 +1,4 @@
+{
+  "clf__C": 1,
+  "clf__solver": "lbfgs"
+}

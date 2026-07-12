@@ -1,0 +1,6 @@
+{
+  "clf__max_depth": null,
+  "clf__min_samples_leaf": 2,
+  "clf__min_samples_split": 10,
+  "clf__n_estimators": 100
+}

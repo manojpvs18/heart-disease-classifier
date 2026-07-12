@@ -1,0 +1,27 @@
+artifact_path: model
+flavors:
+  python_function:
+    env:
+      conda: conda.yaml
+      virtualenv: python_env.yaml
+    loader_module: mlflow.sklearn
+    model_path: model.pkl
+    predict_fn: predict
+    python_version: 3.12.3
+  sklearn:
+    code: null
+    pickled_model: model.pkl
+    serialization_format: pickle
+    sklearn_version: 1.8.0
+model_uuid: heart_disease_lr_best_model
+run_id: 6226749e9dbc
+utc_time_created: '2026-07-04 17:30:00.000000'
+signature:
+  inputs: '[{"name": "age", "type": "double"}, {"name": "trestbps", "type": "double"},
+    {"name": "chol", "type": "double"}, {"name": "thalach", "type": "double"},
+    {"name": "oldpeak", "type": "double"}, {"name": "ca", "type": "double"},
+    {"name": "slope", "type": "double"}, {"name": "sex", "type": "long"},
+    {"name": "fbs", "type": "long"}, {"name": "exang", "type": "long"},
+    {"name": "cp", "type": "long"}, {"name": "restecg", "type": "long"},
+    {"name": "thal", "type": "long"}]'
+  outputs: '[{"name": "target", "type": "long"}]'
