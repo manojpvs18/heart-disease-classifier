@@ -1,0 +1,12 @@
+<!doctype html>
+<html>
+<head><meta charset='utf-8'/><style>
+body {font-family: Segoe UI, Arial, sans-serif; margin: 24px; color: #111;}
+pre {white-space: pre-wrap; word-wrap: break-word; background: #0f172a; color: #e2e8f0; padding: 16px; border-radius: 8px;}
+h1 {margin-bottom: 8px;}
+</style></head>
+<body>
+<h1>Manual verification</h1>
+<pre><br/>=== data_processing ===<br/>  PASS  binarize_target collapses &gt;0 to 1<br/>  PASS  impute_missing removes all NaNs<br/>  PASS  clip_outliers caps trestbps&lt;=220<br/>  PASS  clip_outliers floors chol&gt;=100<br/>  PASS  clean_and_encode: target binarized<br/>  PASS  clean_and_encode: no missing values<br/>  PASS  clean_and_encode: categorical cols are int<br/><br/>=== features ===<br/>  PASS  select_features returns exact column set<br/>  PASS  preprocessor output has no NaNs<br/>  PASS  preprocessor preserves row count<br/><br/>=== model ===<br/>  PASS  get_model_configs has 3 models<br/>  PASS  each config has estimator+param_grid<br/>  PASS  pipeline fits and predicts binary labels<br/>  PASS  pipeline beats random chance on separable synthetic data<br/>  PASS  evaluate_predictions perfect case -&gt; all metrics == 1.0<br/><br/>=== predict ===<br/>  PASS  predict() adds prediction columns<br/>  PASS  predicted probability in [0,1]<br/>  PASS  validate_input raises on missing column<br/><br/>==================================================<br/>TOTAL: 18 passed, 0 failed<br/>==================================================<br/></pre>
+</body>
+</html>

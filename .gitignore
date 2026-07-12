@@ -14,7 +14,9 @@ env/
 
 # Pytest / coverage
 .pytest_cache/
-reports/
+reports/*
+!reports/screenshots/
+!reports/screenshots/**
 htmlcov/
 .coverage
 *.cover
